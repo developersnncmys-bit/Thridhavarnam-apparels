@@ -238,10 +238,11 @@ export default function HeritageScroll() {
             </header>
 
             {/* ─── Introduction ─── */}
-            {/* Eyebrow row — pairs the section eyebrow with the
-                "Step inside" shortcut. Editorial pill would fight the
-                cinematic mood, so we match the old bottom CTA style
-                (gold hairline + arrow) and sit it opposite the eyebrow. */}
+            {/* Eyebrow row — pairs the section eyebrow with the two
+                entry CTAs. Sarees enters the current heritage site;
+                Apparels enters the parallel apparels module. Both share
+                the same gold-pill treatment so neither reads as primary
+                over the other. */}
             <div className="mb-4 md:mb-6 flex flex-wrap items-center justify-between gap-3">
               <div
                 data-h-eyebrow
@@ -249,19 +250,34 @@ export default function HeritageScroll() {
               >
                 An introduction · The house
               </div>
-              <a
-                href="/home"
-                onClick={leaveStory('/home')}
-                className="group relative inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-[#F5D89C] via-[#DDB067] to-[#B78846] text-white px-6 py-3 hover:from-[#FCE3AF] hover:via-[#E9BE7B] hover:to-[#C69553] transition-all duration-500 shadow-[0_10px_32px_-6px_rgba(184,134,63,0.7),0_2px_6px_-2px_rgba(76,42,14,0.4),inset_0_1px_0_rgba(255,240,210,0.6),inset_0_-1px_0_rgba(76,42,14,0.25)] hover:shadow-[0_16px_42px_-6px_rgba(224,174,109,0.9),0_3px_8px_-2px_rgba(76,42,14,0.4),inset_0_1px_0_rgba(255,240,210,0.7),inset_0_-1px_0_rgba(76,42,14,0.3)] whitespace-nowrap overflow-hidden"
-              >
-                <span className="absolute inset-0 rounded-full bg-[radial-gradient(ellipse_at_top,rgba(255,240,210,0.35),transparent_60%)] pointer-events-none" />
-                <span className="absolute -inset-y-1 -left-full w-1/2 rotate-12 bg-gradient-to-r from-transparent via-white/40 to-transparent blur-sm transition-all duration-700 group-hover:left-full pointer-events-none" />
-                <span className="relative eyebrow text-[0.72rem] md:text-[0.78rem] tracking-[0.35em] font-bold text-white drop-shadow-[0_1px_2px_rgba(76,42,14,0.5)]">
-                  Step inside
-                </span>
-                <span className="relative text-base leading-none translate-y-[-1px] text-white font-bold drop-shadow-[0_1px_2px_rgba(76,42,14,0.5)] transition-transform duration-300 group-hover:translate-x-1">→</span>
-                <span className="absolute inset-0 rounded-full border border-[#7A4A1E]/30 pointer-events-none" />
-              </a>
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href="/home"
+                  onClick={leaveStory('/home')}
+                  className="group relative inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-[#F5D89C] via-[#DDB067] to-[#B78846] text-white px-6 py-3 hover:from-[#FCE3AF] hover:via-[#E9BE7B] hover:to-[#C69553] transition-all duration-500 shadow-[0_10px_32px_-6px_rgba(184,134,63,0.7),0_2px_6px_-2px_rgba(76,42,14,0.4),inset_0_1px_0_rgba(255,240,210,0.6),inset_0_-1px_0_rgba(76,42,14,0.25)] hover:shadow-[0_16px_42px_-6px_rgba(224,174,109,0.9),0_3px_8px_-2px_rgba(76,42,14,0.4),inset_0_1px_0_rgba(255,240,210,0.7),inset_0_-1px_0_rgba(76,42,14,0.3)] whitespace-nowrap overflow-hidden"
+                >
+                  <span className="absolute inset-0 rounded-full bg-[radial-gradient(ellipse_at_top,rgba(255,240,210,0.35),transparent_60%)] pointer-events-none" />
+                  <span className="absolute -inset-y-1 -left-full w-1/2 rotate-12 bg-gradient-to-r from-transparent via-white/40 to-transparent blur-sm transition-all duration-700 group-hover:left-full pointer-events-none" />
+                  <span className="relative eyebrow text-[0.72rem] md:text-[0.78rem] tracking-[0.35em] font-bold text-white drop-shadow-[0_1px_2px_rgba(76,42,14,0.5)]">
+                    Sarees
+                  </span>
+                  <span className="relative text-base leading-none translate-y-[-1px] text-white font-bold drop-shadow-[0_1px_2px_rgba(76,42,14,0.5)] transition-transform duration-300 group-hover:translate-x-1">→</span>
+                  <span className="absolute inset-0 rounded-full border border-[#7A4A1E]/30 pointer-events-none" />
+                </a>
+                <a
+                  href="/apparels"
+                  onClick={leaveStory('/apparels')}
+                  className="group relative inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-[#F5D89C] via-[#DDB067] to-[#B78846] text-white px-6 py-3 hover:from-[#FCE3AF] hover:via-[#E9BE7B] hover:to-[#C69553] transition-all duration-500 shadow-[0_10px_32px_-6px_rgba(184,134,63,0.7),0_2px_6px_-2px_rgba(76,42,14,0.4),inset_0_1px_0_rgba(255,240,210,0.6),inset_0_-1px_0_rgba(76,42,14,0.25)] hover:shadow-[0_16px_42px_-6px_rgba(224,174,109,0.9),0_3px_8px_-2px_rgba(76,42,14,0.4),inset_0_1px_0_rgba(255,240,210,0.7),inset_0_-1px_0_rgba(76,42,14,0.3)] whitespace-nowrap overflow-hidden"
+                >
+                  <span className="absolute inset-0 rounded-full bg-[radial-gradient(ellipse_at_top,rgba(255,240,210,0.35),transparent_60%)] pointer-events-none" />
+                  <span className="absolute -inset-y-1 -left-full w-1/2 rotate-12 bg-gradient-to-r from-transparent via-white/40 to-transparent blur-sm transition-all duration-700 group-hover:left-full pointer-events-none" />
+                  <span className="relative eyebrow text-[0.72rem] md:text-[0.78rem] tracking-[0.35em] font-bold text-white drop-shadow-[0_1px_2px_rgba(76,42,14,0.5)]">
+                    Apparels
+                  </span>
+                  <span className="relative text-base leading-none translate-y-[-1px] text-white font-bold drop-shadow-[0_1px_2px_rgba(76,42,14,0.5)] transition-transform duration-300 group-hover:translate-x-1">→</span>
+                  <span className="absolute inset-0 rounded-full border border-[#7A4A1E]/30 pointer-events-none" />
+                </a>
+              </div>
             </div>
 
             <div className="grid md:grid-cols-[1.15fr_1fr] gap-x-12 gap-y-6 items-start mb-10 md:mb-14">

@@ -100,12 +100,25 @@ export default function Featured() {
     .filter((s) => !(typeof s.stock === 'number' && s.stock <= 0))
     .slice(0, 12);
 
+  // Mount the first N cards up-front; reveal more in batches as the
+  // shopper scrolls near the right edge. Same reasoning as BestSellers —
+  // off-screen horizontal cards still intersect the viewport vertically
+  // and would otherwise fetch their images eagerly.
+  const FEATURED_INITIAL = 8;
+  const FEATURED_REVEAL_BATCH = 4;
+  const [revealedCount, setRevealedCount] = useState(FEATURED_INITIAL);
+  const visible = items.slice(0, revealedCount);
+  const hasMoreToReveal = revealedCount < items.length;
+
   const updateButtons = useCallback(() => {
     const el = railRef.current;
     if (!el) return;
     setCanPrev(el.scrollLeft > 4);
     setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
+    if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 240) {
+      setRevealedCount((c) => Math.min(c + FEATURED_REVEAL_BATCH, items.length));
+    }
+  }, [items.length]);
 
   useEffect(() => {
     updateButtons();
@@ -121,15 +134,21 @@ export default function Featured() {
 
   // Reset scroll to the start when the tab changes so a stale scroll
   // position doesn't leave the new tab's rail already scrolled halfway.
+  // Also reset the revealed window so the new tab starts with its first
+  // N cards instead of inheriting the previous tab's reveal state.
   useEffect(() => {
     const el = railRef.current;
     if (!el) return;
     el.scrollTo({ left: 0, behavior: 'auto' });
+    setRevealedCount(FEATURED_INITIAL);
   }, [tab]);
 
   const scrollBy = (dir: 1 | -1) => {
     const el = railRef.current;
     if (!el) return;
+    if (dir === 1 && hasMoreToReveal) {
+      setRevealedCount((c) => Math.min(c + FEATURED_REVEAL_BATCH, items.length));
+    }
     el.scrollBy({ left: dir * (el.clientWidth + 16), behavior: 'smooth' });
   };
 
@@ -158,7 +177,7 @@ export default function Featured() {
               </button>
               <button
                 onClick={() => scrollBy(1)}
-                disabled={!canNext}
+                disabled={!canNext && !hasMoreToReveal}
                 aria-label="Scroll right"
                 className="w-9 h-9 rounded-full border border-ink/20 flex items-center justify-center text-ink hover:bg-maroon-deep hover:text-ivory disabled:opacity-30 disabled:cursor-not-allowed transition-all"
               >
@@ -189,7 +208,7 @@ export default function Featured() {
           ref={railRef}
           className="flex gap-3 md:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2"
         >
-          {items.map((saree) => {
+          {visible.map((saree) => {
             const tierTitle = saree.tier in TIERS ? TIERS[saree.tier].title : '';
             const meta = productMeta[saree.id] ?? { rating: 4.7, reviews: 50 };
             const discount =

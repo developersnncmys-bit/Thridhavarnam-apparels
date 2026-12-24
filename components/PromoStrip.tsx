@@ -8,9 +8,9 @@ import { useEffect, useState } from 'react';
  * cycles every few seconds with a fade transition.
  */
 
-type Msg = { icon: IconName; text: string };
+export type Msg = { icon: IconName; text: string };
 
-const MESSAGES: Msg[] = [
+const SAREE_MESSAGES: Msg[] = [
   { icon: 'truck', text: 'Free shipping across India' },
   { icon: 'globe', text: 'Insured worldwide delivery' },
   { icon: 'hand', text: 'Hand-woven heirloom sarees' },
@@ -20,7 +20,7 @@ const MESSAGES: Msg[] = [
 const ROTATE_MS = 3200;
 const FADE_MS = 320;
 
-export default function PromoStrip() {
+export default function PromoStrip({ messages = SAREE_MESSAGES }: { messages?: Msg[] } = {}) {
   const [idx, setIdx] = useState(0);
   const [visible, setVisible] = useState(true);
 
@@ -29,14 +29,14 @@ export default function PromoStrip() {
       // Fade out current, swap message, fade in
       setVisible(false);
       window.setTimeout(() => {
-        setIdx((i) => (i + 1) % MESSAGES.length);
+        setIdx((i) => (i + 1) % messages.length);
         setVisible(true);
       }, FADE_MS);
     }, ROTATE_MS);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [messages.length]);
 
-  const current = MESSAGES[idx];
+  const current = messages[idx];
 
   return (
     <div className="bg-maroon-deep text-ivory">

@@ -50,6 +50,11 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   // self-contained cinematic experiences that end with their own closing
   // panel — no global nav and no footer.
   const immersive = pathname === '/' || pathname === '/journey';
+  // The /apparels module is a parallel site that supplies its own nav
+  // and footer via its nested layout, so the sarees chrome is suppressed
+  // for that whole route tree (modals/providers still mount).
+  const isApparels =
+    pathname === '/apparels' || pathname.startsWith('/apparels/');
   const showFooter = !immersive;
   // Nav stacks promo strip (~34px) + main row (logo + py-2) + weaves sub-row
   // (~32px, md+ only) + mobile search row (~60px, <lg only).
@@ -59,7 +64,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
   //   lg:    34 + 96 + 32      ≈ 162 → pt-[176px]  (no search row)
   // `bg-ivory no-pattern` paints the spacer strip between the fixed nav
   // and a page's first section as plain cream.
-  const mainClass = immersive
+  const mainClass = immersive || isApparels
     ? ''
     : 'pt-[168px] sm:pt-[176px] md:pt-[216px] lg:pt-[176px] bg-ivory no-pattern';
 
@@ -69,11 +74,11 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
         <OrdersProvider>
         <CartDrawerProvider>
           <CheckoutModalProvider>
-            <Nav />
+            {!isApparels && <Nav />}
             <main className={mainClass}>{children}</main>
-            {showFooter && <Footer />}
+            {showFooter && !isApparels && <Footer />}
             <AudioToggle />
-            {!immersive && <BackToTop />}
+            {!immersive && !isApparels && <BackToTop />}
             <LoginModal />
             <CartDrawer />
             <CheckoutPopup />

@@ -119,10 +119,20 @@ function ProductCard({ saree, badge }: { saree: Saree; badge?: string }) {
   );
 }
 
+// Only mount the first N bestseller cards up-front. Horizontal-scroll
+// rails don't benefit from native lazy loading: the off-screen right
+// cards still intersect the viewport vertically, so browsers fetch
+// their images even though they're never seen unless the shopper
+// interacts. Mount the rest in batches as the rail scrolls near its
+// right edge — see `updateButtons` below.
+const INITIAL_COUNT = 8;
+const REVEAL_BATCH = 8;
+
 export default function BestSellers() {
   const railRef = useRef<HTMLDivElement | null>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+  const [revealedCount, setRevealedCount] = useState(INITIAL_COUNT);
   const { products: rawProducts } = useHomeData();
 
   const items = useMemo<Saree[]>(() => {
@@ -133,12 +143,24 @@ export default function BestSellers() {
       .filter((s) => !(typeof s.stock === 'number' && s.stock <= 0));
   }, [rawProducts]);
 
+  // Cards actually mounted in the rail. `canNext` is forced true while
+  // there are more bestsellers left to reveal so the right arrow stays
+  // active and the shopper can keep paging past the initial batch.
+  const visible = items.slice(0, revealedCount);
+  const hasMoreToReveal = revealedCount < items.length;
+
   const updateButtons = useCallback(() => {
     const el = railRef.current;
     if (!el) return;
     setCanPrev(el.scrollLeft > 4);
     setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
+    // Reveal another batch when the shopper has scrolled near the
+    // current right edge. 240 px lead-in keeps the new cards' images
+    // in-flight before the user actually reaches them.
+    if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 240) {
+      setRevealedCount((c) => Math.min(c + REVEAL_BATCH, items.length));
+    }
+  }, [items.length]);
 
   useEffect(() => {
     updateButtons();
@@ -155,6 +177,11 @@ export default function BestSellers() {
   const scrollBy = (dir: 1 | -1) => {
     const el = railRef.current;
     if (!el) return;
+    // Reveal another batch before scrolling right so the newly-mounted
+    // cards are in the DOM by the time the smooth-scroll arrives.
+    if (dir === 1 && hasMoreToReveal) {
+      setRevealedCount((c) => Math.min(c + REVEAL_BATCH, items.length));
+    }
     // Advance one full page (rail clientWidth + one gap). Because each
     // card now uses calc((100% - gaps)/N) widths, the rail always shows
     // exactly N full cards — so paging by clientWidth lands cleanly on
@@ -189,7 +216,7 @@ export default function BestSellers() {
               </button>
               <button
                 onClick={() => scrollBy(1)}
-                disabled={!canNext}
+                disabled={!canNext && !hasMoreToReveal}
                 aria-label="Scroll right"
                 className="w-9 h-9 rounded-full border border-ink/20 flex items-center justify-center text-ink hover:bg-maroon-deep hover:text-ivory disabled:opacity-30 disabled:cursor-not-allowed transition-all"
               >
@@ -203,7 +230,7 @@ export default function BestSellers() {
           ref={railRef}
           className="flex gap-3 md:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2"
         >
-          {items.map((saree, i) => (
+          {visible.map((saree, i) => (
             <ProductCard
               key={saree.id}
               saree={saree}

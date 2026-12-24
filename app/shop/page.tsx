@@ -61,11 +61,14 @@ async function loadShop(): Promise<{
  * seamlessly takes over once hydrated to add filters, sort and chips.
  */
 function ShopFallback({ catalog }: { catalog: Saree[] }) {
-  // Only render the first N cards above the fold — Next's lazy loading
-  // means off-screen `<img>` elements don't eat bandwidth, but rendering
-  // 961 cards server-side bloats the HTML to ~1 MB and slows TTFB.
-  // ShopView will fill in the rest after hydration.
-  const visible = catalog.slice(0, 48);
+  // Match ShopView's first-page window (PAGE_SIZE = 24). Previously the
+  // fallback rendered 48 cards so visitors saw more during hydration,
+  // but with server pagination the client view immediately slices to
+  // 24 — the extra 24 just sit in the DOM during the Suspense window
+  // and their images can start downloading from the CDN before the
+  // hydration swap replaces them with a lighter grid. Keeping the two
+  // trees aligned halves the image-fetch burst at page load.
+  const visible = catalog.slice(0, 24);
   return (
     
     <div className="bg-white min-h-screen text-gray-900">

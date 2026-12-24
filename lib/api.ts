@@ -644,16 +644,30 @@ export const authApi = {
 // preview and the checkout popup.
 // Append CDN transformation params so the browser gets a compressed,
 // correctly-sized image instead of the raw full-resolution upload.
-// Bunny Optimizer: ?width=N&format=auto&quality=auto
+// Bunny Optimizer: ?width=N&format=auto&quality=85
 // Cloudinary legacy: /upload/f_auto,q_auto,w_N,c_limit/
 // Safe to call on URLs that aren't on either CDN — returns them unchanged.
 // Idempotent — skips re-insertion if the transform is already present.
 // The name is kept for backwards-compat with existing call sites.
-export function cloudinaryUrl(url: string | undefined, width = 1920): string {
+//
+// Default width is 1200 — the widest size a hero / parallax banner
+// actually renders at on a 1440 CSS-px desktop. Callers that bypass the
+// next/image loader (raw <img>, preload <link>) were previously asking
+// for 1920 and shipping a ~40% larger file than the screen can display.
+// Callers that *do* go through next/image don't care — the loader
+// overwrites `width` with the device-chosen srcset entry anyway.
+export function cloudinaryUrl(url: string | undefined, width = 1200): string {
   if (!url) return '';
   if (url.includes('.b-cdn.net')) {
-    if (url.includes('width=')) return url;
-    return url + (url.includes('?') ? '&' : '?') + `width=${width}`;
+    // Add width + format=auto + quality=85. Preserves any params the
+    // caller already set — matters because next/image's loader may have
+    // already added a device-specific width before this function is
+    // called from a legacy code path.
+    const u = new URL(url);
+    if (!u.searchParams.has('width')) u.searchParams.set('width', String(width));
+    if (!u.searchParams.has('format')) u.searchParams.set('format', 'auto');
+    if (!u.searchParams.has('quality')) u.searchParams.set('quality', '85');
+    return u.toString();
   }
   if (url.includes('res.cloudinary.com')) {
     if (url.includes('f_auto') || url.includes('q_auto')) return url;

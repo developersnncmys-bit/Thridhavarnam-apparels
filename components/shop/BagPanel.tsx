@@ -4,7 +4,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { SAREES, formatINR, productSlug } from '@/lib/sarees';
+import { isApparelId } from '@/lib/apparels';
 import { getProductHero } from '@/lib/product-images';
+
+function detailHref(id: string, slug: string): string {
+  return isApparelId(id) ? `/apparels/shop/${id}` : `/shop/${slug}`;
+}
 import { useShop } from '@/lib/shop-store';
 import { useLoginModal } from '@/lib/login-modal';
 import { useCheckoutModal } from '@/lib/checkout-modal';
@@ -117,7 +122,7 @@ export default function BagPanel({
               {items.map(({ saree, qty }) => (
                 <li key={saree.id} className="flex gap-4 lg:gap-6 p-4 lg:p-6">
                   <Link
-                    href={`/shop/${productSlug(saree)}`}
+                    href={detailHref(saree.id, productSlug(saree))}
                     className="relative w-24 h-32 lg:w-28 lg:h-36 shrink-0 overflow-hidden bg-bone"
                   >
                     <Image
@@ -133,7 +138,7 @@ export default function BagPanel({
                       {saree.weave}
                     </div>
                     <Link
-                      href={`/shop/${productSlug(saree)}`}
+                      href={detailHref(saree.id, productSlug(saree))}
                       className="text-sm md:text-base font-semibold text-ink hover:text-maroon transition-colors leading-snug mb-1"
                     >
                       {saree.name}

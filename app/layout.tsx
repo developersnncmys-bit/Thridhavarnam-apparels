@@ -70,11 +70,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${blackMango.variable} ${sans.variable}`}
     >
       <head>
-        {/* Pre-establish the TCP+TLS connection to Cloudinary so image
+        {/* Pre-establish the TCP+TLS connection to the image CDNs so
             downloads start immediately without a DNS/handshake round-trip.
             No crossOrigin — <img> fetches images without CORS, and a
             crossorigin="anonymous" preconnect only matches CORS fetches,
-            so the earlier version wasn't actually being reused. */}
+            so the earlier version wasn't actually being reused. Bunny
+            serves every new upload; Cloudinary still serves legacy URLs
+            that haven't been remigrated. */}
+        <link rel="dns-prefetch" href="https://thridavarnam-images.b-cdn.net" />
+        <link rel="preconnect" href="https://thridavarnam-images.b-cdn.net" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <link rel="preconnect" href="https://res.cloudinary.com" />
       </head>

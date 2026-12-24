@@ -43,6 +43,11 @@ export default function imageLoader({ src, width, quality }: LoaderArgs): string
     const u = new URL(src);
     u.searchParams.set('width', String(width));
     if (typeof quality === 'number') u.searchParams.set('quality', String(quality));
+    // Let Bunny Optimizer negotiate AVIF / WebP / fallback per request.
+    // Without `format=auto` the origin JPEG/PNG ships unchanged — the
+    // single biggest per-byte waste we had, since a 500 KB JPEG is a
+    // 120 KB WebP at the same visual quality.
+    u.searchParams.set('format', 'auto');
     return u.toString();
   }
 

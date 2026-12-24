@@ -14,10 +14,19 @@ type Weave = {
   place: string;
 };
 
+// Weave tiles are banner-sized images (admin uploads) and the admin often
+// has 10–15 active categories. Mount the first batch up-front and reveal
+// more as the shopper scrolls near the right edge. Same reasoning as the
+// product rails — off-screen horizontal tiles still intersect the
+// viewport vertically and would otherwise fetch their images eagerly.
+const WEAVE_INITIAL = 8;
+const WEAVE_REVEAL_BATCH = 4;
+
 export default function WeaveRail() {
   const railRef = useRef<HTMLDivElement | null>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+  const [revealedCount, setRevealedCount] = useState(WEAVE_INITIAL);
 
   const { categories, banners: rawBanners } = useHomeData();
 
@@ -56,12 +65,18 @@ export default function WeaveRail() {
     [categories, weaveImages],
   );
 
+  const visible = weaves.slice(0, revealedCount);
+  const hasMoreToReveal = revealedCount < weaves.length;
+
   const updateButtons = useCallback(() => {
     const el = railRef.current;
     if (!el) return;
     setCanPrev(el.scrollLeft > 4);
     setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
+    if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 240) {
+      setRevealedCount((c) => Math.min(c + WEAVE_REVEAL_BATCH, weaves.length));
+    }
+  }, [weaves.length]);
 
   useEffect(() => {
     updateButtons();
@@ -78,6 +93,9 @@ export default function WeaveRail() {
   const scrollBy = (dir: 1 | -1) => {
     const el = railRef.current;
     if (!el) return;
+    if (dir === 1 && hasMoreToReveal) {
+      setRevealedCount((c) => Math.min(c + WEAVE_REVEAL_BATCH, weaves.length));
+    }
     // Each tile uses calc((100% - gaps)/N) so the rail always shows
     // exactly N full tiles — advancing by clientWidth lands on the
     // next page cleanly.
@@ -109,7 +127,7 @@ export default function WeaveRail() {
               </button>
               <button
                 onClick={() => scrollBy(1)}
-                disabled={!canNext}
+                disabled={!canNext && !hasMoreToReveal}
                 aria-label="Scroll right"
                 className="w-9 h-9 rounded-full border border-ink/20 flex items-center justify-center text-ink hover:bg-maroon-deep hover:text-ivory disabled:opacity-30 disabled:cursor-not-allowed transition-all"
               >
@@ -123,7 +141,7 @@ export default function WeaveRail() {
           ref={railRef}
           className="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2"
         >
-          {weaves.map((w) => (
+          {visible.map((w) => (
             <Link
               key={w.id}
               href={`/shop?weave=${encodeURIComponent(w.weaveKey)}`}

@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { SAREES, type Saree } from './sarees';
 import { productsApi, backendToSaree } from './api';
+import { getApparelAsSaree, isApparelId } from './apparels';
 
 export type CartItem = { productId: string; quantity: number };
 type ToastKind =
@@ -140,11 +141,17 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     setInventoryState("checking");
     try {
       const ids = [...new Set(cart.map(i => i.productId))];
-      const rows = ids.length ? await productsApi.availability(ids) : [];
+      // Apparels live in the static catalog — skip the sarees availability
+      // API for them, otherwise it returns nothing and the cart incorrectly
+      // flags them as unavailable (blocking checkout).
+      const sareeIds = ids.filter((id) => !isApparelId(id));
+      const apparelIds = ids.filter((id) => isApparelId(id));
+      const rows = sareeIds.length ? await productsApi.availability(sareeIds) : [];
       if (seq !== requestId.current || key !== JSON.stringify(cartRef.current)) return false;
       const next: Record<string, Saree | null> = {};
-      for (const id of ids) next[id] = null;
+      for (const id of sareeIds) next[id] = null;
       for (const row of rows) next[row.id] = backendToSaree(row);
+      for (const id of apparelIds) next[id] = getApparelAsSaree(id) ?? null;
       setLiveProducts(next);
       setInventoryState("ready");
       return cart.length > 0 && cart.every(i => (next[i.productId]?.stock ?? 0) >= i.quantity);
@@ -163,10 +170,15 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   }, [hydrated, state.cart, refreshInventory]);
 
   const getProduct = useCallback(
-    (id: string): Saree | undefined =>
-      liveProducts[id] ?? (liveProducts[id] === null
+    (id: string): Saree | undefined => {
+      // Apparels catalog is static and independent of the sarees
+      // backend — route ap-* ids straight to the apparels adapter so
+      // cart / bag / checkout can render them with the Saree shape.
+      if (isApparelId(id)) return getApparelAsSaree(id);
+      return liveProducts[id] ?? (liveProducts[id] === null
         ? { ...(backendCatalog.find(s => s.id === id) ?? SAREES.find(s => s.id === id) ?? SAREES[0]), id, name: backendCatalog.find(s => s.id === id)?.name ?? SAREES.find(s => s.id === id)?.name ?? `Unavailable product (${id})`, stock: 0, image: backendCatalog.find(s => s.id === id)?.image ?? '', images: backendCatalog.find(s => s.id === id)?.images, price: backendCatalog.find(s => s.id === id)?.price ?? 0 }
-        : backendCatalog.find((s) => s.id === id) ?? SAREES.find((s) => s.id === id)),
+        : backendCatalog.find((s) => s.id === id) ?? SAREES.find((s) => s.id === id));
+    },
     [backendCatalog, liveProducts],
   );
 

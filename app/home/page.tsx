@@ -2,7 +2,6 @@ import { HomeDataProvider, type HomeData } from '@/lib/home-data';
 import {
   productsApi,
   storefrontInitApi,
-  cloudinaryUrl,
   type BackendProduct,
 } from '@/lib/api';
 import Hero from '@/components/home/Hero';
@@ -53,26 +52,14 @@ export default async function HomePage() {
   // card rendered — a visible blank gap on cold loads.
   const initial = await loadHome();
 
-  // First active hero banner — preload it in the document head so the
-  // browser starts the Cloudinary fetch during HTML parse, not after
-  // React hydrates and the <Image> renders. Shaves 300-800ms off the
-  // visible banner paint on cold loads.
-  const firstBanner = initial.banners.find(
-    (b) => (!b.type || b.type === 'hero') && b.active !== false && b.image,
-  );
-  const preloadHref = firstBanner?.image ? cloudinaryUrl(firstBanner.image) : null;
+  // The hero banner's <Image> is marked `priority`, which makes
+  // next/image emit its own `<link rel="preload" as="image">` with the
+  // correct srcset for the device. A hand-rolled preload at a fixed
+  // width=1920 would just fetch a second, larger copy that the browser
+  // never uses, so we rely on the one next/image generates.
 
   return (
     <HomeDataProvider initial={initial}>
-      {preloadHref && (
-        <link
-          rel="preload"
-          as="image"
-          href={preloadHref}
-          // @ts-expect-error — React 18 typings don't yet include fetchpriority
-          fetchpriority="high"
-        />
-      )}
       <Hero />
       <Tiers />
       <BestSellers />

@@ -4,7 +4,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { SAREES, formatINR, productSlug } from '@/lib/sarees';
+import { isApparelId } from '@/lib/apparels';
 import { getProductHero } from '@/lib/product-images';
+
+// Apparel cart lines route to /apparels/shop/{id}; sarees go to /shop/{slug}.
+function detailHref(id: string, slug: string): string {
+  return isApparelId(id) ? `/apparels/shop/${id}` : `/shop/${slug}`;
+}
 import { useShop } from '@/lib/shop-store';
 import { useCartDrawer } from '@/lib/cart-drawer';
 import { useCheckoutModal } from '@/lib/checkout-modal';
@@ -130,7 +136,7 @@ export default function CartDrawer() {
               {items.map(({ saree, qty }) => (
                 <li key={saree.id} className="flex gap-3 p-4">
                   <Link
-                    href={`/shop/${productSlug(saree)}`}
+                    href={detailHref(saree.id, productSlug(saree))}
                     onClick={closeCart}
                     className="relative w-20 h-26 shrink-0 overflow-hidden bg-bone"
                     style={{ aspectRatio: '3 / 4' }}
@@ -148,7 +154,7 @@ export default function CartDrawer() {
                       <div className="flex-1 min-w-0">
                         <div className="text-[11px] text-ink/55">{saree.weave}</div>
                         <Link
-                          href={`/shop/${productSlug(saree)}`}
+                          href={detailHref(saree.id, productSlug(saree))}
                           onClick={closeCart}
                           className="text-sm font-semibold text-ink leading-snug hover:text-maroon line-clamp-2"
                         >

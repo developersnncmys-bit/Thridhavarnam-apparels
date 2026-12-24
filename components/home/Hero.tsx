@@ -86,6 +86,20 @@ export default function Hero() {
   const [active, setActive] = useState(0);
   const [adding, setAdding] = useState<string | null>(null);
 
+  // Slide indices whose <Image> should actually be mounted. Carousel
+  // slides are absolutely positioned and stacked, so all of them
+  // intersect the viewport — native `loading="lazy"` and Next's own
+  // IntersectionObserver would still fetch every slide at page load
+  // regardless of opacity. Mounting the <Image> only after a slide
+  // becomes active for the first time defers the fetch until the
+  // visitor actually sees that slide (or stays long enough for the
+  // rotation to reach it). First slide is seeded so there's zero LCP
+  // impact.
+  const [activated, setActivated] = useState<Set<number>>(() => new Set([0]));
+  useEffect(() => {
+    setActivated((prev) => (prev.has(active) ? prev : new Set(prev).add(active)));
+  }, [active]);
+
   const handleAddToBag = (productId: string) => {
     addToCart(productId, 1);
     setAdding(productId);
@@ -172,19 +186,20 @@ export default function Hero() {
                   'linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.18) 22%, rgba(0,0,0,0.55) 42%, rgba(0,0,0,0.85) 62%, black 80%, black 100%)',
               }}
             >
-              <Image
-                src={img}
-                alt={saree.name}
-                fill
-                priority={i === 0}
-                loading={i === 0 ? undefined : 'eager'}
-                sizes="(max-width: 768px) 100vw, 60vw"
-                className="object-cover"
-                style={{
-                  objectPosition:
-                    slideObjectPosition[saree.id] ?? DEFAULT_OBJECT_POSITION,
-                }}
-              />
+              {activated.has(i) && (
+                <Image
+                  src={img}
+                  alt={saree.name}
+                  fill
+                  priority={i === 0}
+                  sizes="(max-width: 768px) 100vw, 60vw"
+                  className="object-cover"
+                  style={{
+                    objectPosition:
+                      slideObjectPosition[saree.id] ?? DEFAULT_OBJECT_POSITION,
+                  }}
+                />
+              )}
             </div>
 
             {/* On mobile the photo sits behind the text — dark overlay covers it */}
@@ -361,6 +376,13 @@ export default function Hero() {
 function BannerHero({ banners }: { banners: BackendBanner[] }) {
   const [active, setActive] = useState(0);
   const [loaded, setLoaded] = useState<Set<string>>(new Set());
+  // See the same comment on the product-hero carousel above — opacity
+  // alone doesn't prevent stacked slides from being fetched. Mount the
+  // <Image> only once a slide has been active.
+  const [activated, setActivated] = useState<Set<number>>(() => new Set([0]));
+  useEffect(() => {
+    setActivated((prev) => (prev.has(active) ? prev : new Set(prev).add(active)));
+  }, [active]);
 
   useEffect(() => {
     if (banners.length <= 1) return;
@@ -385,19 +407,18 @@ function BannerHero({ banners }: { banners: BackendBanner[] }) {
           }}
           aria-hidden={i !== active}
         >
-          {b.image && (
+          {b.image && activated.has(i) && (
             <Image
               src={cloudinaryUrl(b.image)}
               alt={b.title ?? ''}
               fill
               priority={i === 0}
-              loading={i === 0 ? undefined : 'eager'}
               sizes="100vw"
-              // The first banner is preloaded in <head> and marked priority —
-              // render it fully opaque immediately so bytes paint progressively
-              // instead of waiting on `onLoad` + a 700 ms fade. Subsequent
-              // slides keep the gentle crossfade on first appearance so the
-              // auto-rotation doesn't flash.
+              // The first banner is marked priority — render it fully opaque
+              // immediately so bytes paint progressively instead of waiting
+              // on `onLoad` + a 700 ms fade. Subsequent slides keep the
+              // gentle crossfade on first appearance so the auto-rotation
+              // doesn't flash.
               className={
                 i === 0
                   ? 'object-cover'

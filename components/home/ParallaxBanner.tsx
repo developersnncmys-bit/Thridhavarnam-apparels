@@ -1,10 +1,11 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { cloudinaryUrl, type BackendBanner } from '@/lib/api';
+import { type BackendBanner } from '@/lib/api';
 import { useHomeData } from '@/lib/home-data';
 
 // Hardcoded defaults — used when no active parallax banner exists on the
@@ -21,7 +22,12 @@ const FALLBACK = {
 
 export default function ParallaxBanner() {
   const sectionRef = useRef<HTMLElement>(null);
-  const imgRef = useRef<HTMLImageElement>(null);
+  // Parallax target is the image's wrapper div, not the <img> itself.
+  // next/image renders its own inner <img> that we can't give the ref
+  // to directly; animating the wrapper produces the same visual effect
+  // and lets the Image component own responsive sizing + Bunny Optimizer
+  // params via the custom loader.
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const { banners: rawBanners } = useHomeData();
 
   // First active parallax banner wins; admin can rotate by toggling `active`
@@ -39,20 +45,24 @@ export default function ParallaxBanner() {
         eyebrow: banner.weave?.trim() || FALLBACK.eyebrow,
         title: banner.title?.trim() || FALLBACK.title,
         subtitle: banner.subtitle?.trim() || FALLBACK.subtitle,
-        image: cloudinaryUrl(banner.image, 1920) || FALLBACK.image,
+        // Pass the raw CDN URL through to next/image — the custom loader
+        // picks the device-appropriate width and appends format=auto. The
+        // previous `cloudinaryUrl(..., 1920)` was shipping a 1920w image
+        // to every mobile user; now a 375 CSS-px phone gets a ~640w file.
+        image: banner.image || FALLBACK.image,
         ctaLabel: banner.ctaLabel?.trim() || FALLBACK.ctaLabel,
         ctaHref: banner.ctaHref?.trim() || FALLBACK.ctaHref,
       }
     : FALLBACK;
 
   useEffect(() => {
-    if (!sectionRef.current || !imgRef.current) return;
+    if (!sectionRef.current || !wrapperRef.current) return;
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
 
       gsap.fromTo(
-        imgRef.current,
+        wrapperRef.current,
         { yPercent: 0 },
         {
           yPercent: -16,
@@ -86,15 +96,24 @@ export default function ParallaxBanner() {
 
       <div className="absolute inset-y-0 left-0 w-full md:w-[60%] lg:w-[58%] overflow-hidden">
 
-        <img
-          ref={imgRef}
-          src={content.image}
-          alt=""
-          aria-hidden
-          decoding="async"
-          className="absolute top-0 left-0 w-full h-[120%] object-cover will-change-transform"
-          style={{ objectPosition: '50% 30%' }}
-        />
+        {/* GSAP animates this wrapper's yPercent — the inner <Image fill>
+            fills the wrapper, so the wrapper being 120% tall gives the
+            parallax enough room to translate without exposing a gap. */}
+        <div
+          ref={wrapperRef}
+          className="absolute top-0 left-0 w-full h-[120%] will-change-transform"
+        >
+          <Image
+            src={content.image}
+            alt=""
+            aria-hidden
+            fill
+            sizes="(max-width: 768px) 100vw, 60vw"
+            loading="lazy"
+            className="object-cover"
+            style={{ objectPosition: '50% 30%' }}
+          />
+        </div>
 
         <div
           className="absolute inset-y-0 right-0 w-[50%] pointer-events-none"
