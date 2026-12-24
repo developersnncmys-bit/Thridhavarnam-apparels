@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { PRODUCT_BLUR_DATA_URL } from '@/lib/image-blur';
 
 /**
